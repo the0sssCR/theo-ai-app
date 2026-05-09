@@ -3,6 +3,7 @@ import {
   Shield, Lock, Smartphone, Download, Mic, Globe, Cpu, WifiOff,
   ChevronDown, ArrowRight, CheckCircle2, Fingerprint, Zap
 } from 'lucide-react';
+import logoUrl from './assets/logo.png';
 
 /* ─── Translations ─── */
 const translations = {
@@ -151,7 +152,7 @@ function Navbar() {
       <div className={`glass rounded-2xl px-5 py-3 flex items-center justify-between transition-all duration-500 ${scrolled ? 'shadow-2xl' : ''}`}>
         <div className="flex items-center gap-2.5">
           <div className="w-8 h-8 rounded-xl bg-black flex items-center justify-center shadow-lg shadow-white/5 border border-white/10 overflow-hidden">
-            <img src="/logo.png" alt="Theo AI" className="w-full h-full object-cover" />
+            <img src={logoUrl} alt="Theo AI" className="w-full h-full object-cover" />
           </div>
           <span className="text-[15px] font-semibold tracking-tight text-text-primary">Theo AI</span>
         </div>
@@ -193,7 +194,7 @@ function PhoneMockup() {
           {/* Chat header */}
           <div className="px-4 pt-3 pb-2 flex items-center gap-2 border-b border-white/5">
             <div className="w-8 h-8 rounded-full bg-black flex items-center justify-center overflow-hidden border border-white/10">
-              <img src="/logo.png" alt="Theo AI" className="w-full h-full object-cover scale-[1.2]" />
+              <img src={logoUrl} alt="Theo AI" className="w-full h-full object-cover scale-[1.2]" />
             </div>
             <div>
               <p className="text-xs font-semibold text-gray-100">Theo AI</p>
@@ -372,7 +373,7 @@ function Footer() {
         <div className="border-t border-white/5 pt-8 flex flex-col md:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2">
             <div className="w-6 h-6 rounded-lg bg-black border border-white/10 flex items-center justify-center overflow-hidden">
-               <img src="/logo.png" alt="Theo AI" className="w-full h-full object-cover" />
+               <img src={logoUrl} alt="Theo AI" className="w-full h-full object-cover" />
             </div>
             <span className="text-sm text-gray-500">© 2026 Theo AI. All rights reserved.</span>
           </div>
