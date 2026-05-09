@@ -1,0 +1,22 @@
+{
+  "name": "Theo AI Intelligence",
+  "short_name": "Theo AI",
+  "description": "Neural Engine Interface v1.2",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0a0a0a",
+  "theme_color": "#0a0a0a",
+  "icons": [
+    {
+      "src": "https://picsum.photos/seed/theo-icon/192/192",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "https://picsum.photos/seed/theo-icon/512/512",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
