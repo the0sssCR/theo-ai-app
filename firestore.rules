@@ -1,0 +1,212 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: users
+    // Document ID: {userId} (Firebase Auth UID)
+    // Fields:
+    //   - uid: string (required) - User's unique ID
+    //   - displayName: string (optional) - User's display name
+    //   - email: string (required, email format) - User's email address
+    //   - photoURL: string (optional, uri format) - User's profile photo URL
+    //   - language: string (required, enum: ['ru', 'en']) - User's preferred language
+    //   - status: string (required, enum: ['guest', 'standard', 'premium']) - User's account status
+    //   - createdAt: timestamp (required) - Creation timestamp
+    //   - updatedAt: timestamp (required) - Last update timestamp
+    //
+    // Collection: users/{userId}/messages
+    // Document ID: {messageId} (Auto-generated)
+    // Fields:
+    //   - role: string (required, enum: ['user', 'ai']) - Sender role
+    //   - text: string (required) - Message content
+    //   - time: string (required) - Formatted time string
+    //   - image: string (optional) - Base64 image data
+    //   - timestamp: timestamp (required) - Server timestamp for sorting
+    //
+    // Collection: users/{userId}/nutrition
+    // Document ID: {logId} (Auto-generated)
+    // Fields:
+    //   - foodName: string (required)
+    //   - calories: number (required)
+    //   - protein: number (optional)
+    //   - fat: number (optional)
+    //   - carbs: number (optional)
+    //   - timestamp: timestamp (required)
+    //
+    // Collection: users/{userId}/water
+    // Document ID: {logId} (Auto-generated)
+    // Fields:
+    //   - amount: number (required)
+    //   - timestamp: timestamp (required)
+    //
+    // Collection: users/{userId}/goals
+    // Document ID: nutrition (Fixed)
+    // Fields:
+    //   - dailyCalories: number
+    //   - dailyProtein: number
+    //   - dailyFat: number
+    //   - dailyCarbs: number
+    //   - targetWater: number
+    //   - mode: string (enum: ['bulking', 'cutting', 'maintenance'])
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isValidEmail(email) {
+      return email is string && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function isValidLanguage(lang) {
+      return lang in ['ru', 'en'];
+    }
+
+    function isValidStatus(status) {
+      return status in ['guest', 'standard', 'premium'];
+    }
+
+    function isValidRole(role) {
+      return role in ['user', 'ai'];
+    }
+
+    function isValidDateString(dateStr) {
+      return dateStr is string &&
+        dateStr.matches("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}.*Z?$");
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidNotificationSettings(settings) {
+      return settings.keys().hasOnly(['push', 'email', 'system', 'marketing']) &&
+             (!('push' in settings) || settings.push is bool) &&
+             (!('email' in settings) || settings.email is bool) &&
+             (!('system' in settings) || settings.system is bool) &&
+             (!('marketing' in settings) || settings.marketing is bool);
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasOnly(['uid', 'displayName', 'email', 'photoURL', 'language', 'status', 'premiumExpiry', 'requestCount', 'phone', 'birthDate', 'gender', 'notificationSettings', 'createdAt', 'updatedAt']) &&
+             (!('uid' in data) || data.uid == request.auth.uid) &&
+             (!('email' in data) || isValidEmail(data.email)) &&
+             (!('language' in data) || isValidLanguage(data.language)) &&
+             (!('status' in data) || (data.status == null || isValidStatus(data.status))) &&
+             (!('premiumExpiry' in data) || (data.premiumExpiry == null || isValidDateString(data.premiumExpiry))) &&
+             (!('requestCount' in data) || (data.requestCount == null || data.requestCount is int)) &&
+             (!('phone' in data) || (data.phone == null || data.phone is string)) &&
+             (!('birthDate' in data) || (data.birthDate == null || data.birthDate is string)) &&
+             (!('gender' in data) || (data.gender == null || data.gender in ['male', 'female', 'other'])) &&
+             (!('notificationSettings' in data) || (data.notificationSettings == null || isValidNotificationSettings(data.notificationSettings))) &&
+             (!('createdAt' in data) || data.createdAt is timestamp) &&
+             (!('updatedAt' in data) || data.updatedAt is timestamp);
+    }
+
+    function isValidMessage(data) {
+      return data.keys().hasAll(['role', 'text', 'time', 'timestamp']) &&
+             data.keys().hasOnly(['role', 'text', 'time', 'image', 'timestamp']) &&
+             isValidRole(data.role) &&
+             data.text is string &&
+             data.text.size() < 10000 &&
+             data.time is string &&
+             data.timestamp is timestamp;
+    }
+
+    function isValidNutritionLog(data) {
+      return data.keys().hasAll(['foodName', 'calories', 'timestamp']) &&
+             data.keys().hasOnly(['foodName', 'calories', 'protein', 'fat', 'carbs', 'timestamp']) &&
+             data.foodName is string && data.foodName.size() < 200 &&
+             data.calories is number &&
+             (!('protein' in data) || data.protein is number) &&
+             (!('fat' in data) || data.fat is number) &&
+             (!('carbs' in data) || data.carbs is number) &&
+             data.timestamp is timestamp;
+    }
+
+    function isValidWaterLog(data) {
+      return data.keys().hasAll(['amount', 'timestamp']) &&
+             data.keys().hasOnly(['amount', 'timestamp']) &&
+             data.amount is number &&
+             data.timestamp is timestamp;
+    }
+
+    function isValidUserGoals(data) {
+      return data.keys().hasOnly(['dailyCalories', 'dailyProtein', 'dailyFat', 'dailyCarbs', 'targetWater', 'mode']) &&
+             (!('dailyCalories' in data) || data.dailyCalories is number) &&
+             (!('dailyProtein' in data) || data.dailyProtein is number) &&
+             (!('dailyFat' in data) || data.dailyFat is number) &&
+             (!('dailyCarbs' in data) || data.dailyCarbs is number) &&
+             (!('targetWater' in data) || data.targetWater is number) &&
+             (!('mode' in data) || data.mode in ['bulking', 'cutting', 'maintenance']);
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    // Users collection
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidUser(request.resource.data) &&
+                      request.resource.data.keys().hasAll(['email', 'language', 'createdAt', 'updatedAt']);
+      allow update: if isOwner(userId) && isValidUser(request.resource.data) &&
+                      (!('uid' in resource.data) || request.resource.data.uid == resource.data.uid) &&
+                      (!('createdAt' in resource.data) || request.resource.data.createdAt == resource.data.createdAt);
+      
+      // Messages subcollection
+      match /messages/{messageId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidMessage(request.resource.data);
+        allow update: if false; // Messages are immutable
+        allow delete: if isOwner(userId);
+      }
+
+      // Nutrition subcollection
+      match /nutrition/{logId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidNutritionLog(request.resource.data);
+        allow update: if isOwner(userId) && isValidNutritionLog(request.resource.data);
+        allow delete: if isOwner(userId);
+      }
+
+      // Water subcollection
+      match /water/{logId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidWaterLog(request.resource.data);
+        allow update: if isOwner(userId) && isValidWaterLog(request.resource.data);
+        allow delete: if isOwner(userId);
+      }
+
+      // Goals subcollection
+      match /goals/{goalId} {
+        allow read: if isOwner(userId);
+        allow write: if isOwner(userId) && (goalId == 'nutrition' ? isValidUserGoals(request.resource.data) : true);
+      }
+
+      // Integrations subcollection
+      match /integrations/{integrationId} {
+        allow read: if isOwner(userId);
+        allow write: if isOwner(userId);
+      }
+    }
+
+    // Default deny
+    match /{path=**} {
+      allow read, write: if false;
+    }
+  }
+}

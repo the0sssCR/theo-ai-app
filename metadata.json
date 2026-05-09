@@ -1,0 +1,5 @@
+{
+  "name": "Theo AI Neural Interface",
+  "description": "A futuristic neural engine interface for health monitoring, secure VPN, and AI assistance.",
+  "requestFramePermissions": ["microphone", "camera", "geolocation", "bluetooth", "accelerometer", "gyroscope"]
+}

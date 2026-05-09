@@ -1,0 +1,110 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User profile information and settings.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Unique user ID from Firebase Auth." },
+        "displayName": { "type": "string", "description": "User's display name." },
+        "email": { "type": "string", "format": "email", "description": "User's email address." },
+        "photoURL": { "type": "string", "format": "uri", "description": "User's profile photo URL." },
+        "language": { "type": "string", "enum": ["ru", "en"], "description": "User's preferred application language." },
+        "status": { "type": "string", "enum": ["standard", "premium"], "description": "User's subscription or account status." },
+        "premiumExpiry": { "type": "string", "format": "date-time", "description": "Expiration date for premium status." },
+        "requestCount": { "type": "integer", "description": "Number of requests made by the user." },
+        "phone": { "type": "string", "description": "User's phone number." },
+        "birthDate": { "type": "string", "format": "date", "description": "User's birth date." },
+        "gender": { "type": "string", "enum": ["male", "female", "other"], "description": "User's gender." },
+        "notificationSettings": {
+          "type": "object",
+          "properties": {
+            "push": { "type": "boolean" },
+            "email": { "type": "boolean" },
+            "system": { "type": "boolean" },
+            "marketing": { "type": "boolean" }
+          }
+        },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Timestamp when the user profile was created." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Timestamp when the user profile was last updated." }
+      },
+      "required": ["uid", "email", "language"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "A single message in a chat session.",
+      "type": "object",
+      "properties": {
+        "role": { "type": "string", "enum": ["user", "ai"], "description": "The role of the message sender." },
+        "text": { "type": "string", "description": "The content of the message." },
+        "time": { "type": "string", "description": "The time the message was sent." },
+        "image": { "type": "string", "description": "Base64 encoded image data (optional)." },
+        "timestamp": { "type": "string", "format": "date-time", "description": "Server timestamp for sorting." }
+      },
+      "required": ["role", "text", "time", "timestamp"]
+    },
+    "NutritionLog": {
+      "title": "NutritionLog",
+      "description": "Log of food consumed by the user.",
+      "type": "object",
+      "properties": {
+        "foodName": { "type": "string" },
+        "calories": { "type": "number" },
+        "protein": { "type": "number" },
+        "fat": { "type": "number" },
+        "carbs": { "type": "number" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["foodName", "calories", "timestamp"]
+    },
+    "WaterLog": {
+      "title": "WaterLog",
+      "description": "Log of water intake.",
+      "type": "object",
+      "properties": {
+        "amount": { "type": "number", "description": "Number of glasses." },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["amount", "timestamp"]
+    },
+    "UserGoals": {
+      "title": "UserGoals",
+      "description": "User's nutritional goals.",
+      "type": "object",
+      "properties": {
+        "dailyCalories": { "type": "number" },
+        "dailyProtein": { "type": "number" },
+        "dailyFat": { "type": "number" },
+        "dailyCarbs": { "type": "number" },
+        "targetWater": { "type": "number" },
+        "mode": { "type": "string", "enum": ["bulking", "cutting", "maintenance"] }
+      }
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "UserProfile",
+      "description": "Collection of user profiles."
+    },
+    "/users/{userId}/messages/{messageId}": {
+      "schema": "ChatMessage",
+      "description": "Subcollection of chat messages for a specific user."
+    },
+    "/users/{userId}/nutrition/{logId}": {
+      "schema": "NutritionLog",
+      "description": "Subcollection of nutrition logs."
+    },
+    "/users/{userId}/water/{logId}": {
+      "schema": "WaterLog",
+      "description": "Subcollection of water intake logs."
+    },
+    "/users/{userId}/goals/nutrition": {
+      "schema": "UserGoals",
+      "description": "User's nutritional goals configuration."
+    },
+    "/users/{userId}/integrations/{integrationId}": {
+      "schema": "object",
+      "description": "Subcollection for storing third-party integration tokens (e.g., Google)."
+    }
+  }
+}
